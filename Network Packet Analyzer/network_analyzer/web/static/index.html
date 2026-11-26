@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Packet Analyzer | SOC Threat Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Network Packet Analyzer</h1>
+          <p class="subtitle">Deep Packet Inspection &amp; Anomaly Detection SOC</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="threat-indicator" id="threatIndicator">
+          <span class="threat-dot"></span>
+          <span class="threat-label">SYSTEM HEALTHY</span>
+        </div>
+
+        <button class="btn btn-secondary" id="refreshBtn" title="Refresh Now">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          Refresh
+        </button>
+
+        <button class="btn btn-danger" id="clearBtn" title="Clear Buffer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- Top KPI Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">TOTAL PACKETS</span>
+          <span class="kpi-icon packets-icon">#</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalPackets">0</div>
+        <div class="kpi-subtext" id="kpiRatePps">0.0 pps</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">DATA VOLUME</span>
+          <span class="kpi-icon volume-icon">&#8645;</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalBytes">0 B</div>
+        <div class="kpi-subtext" id="kpiRateBps">0.0 bps</div>
+      </div>
+
+      <div class="kpi-card alert-card">
+        <div class="kpi-header">
+          <span class="kpi-title">ANOMALIES DETECTED</span>
+          <span class="kpi-icon alert-icon">&#9888;</span>
+        </div>
+        <div class="kpi-value text-danger" id="kpiAlertCount">0</div>
+        <div class="kpi-subtext" id="kpiActiveThreats">No active alerts</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">ACTIVE PROTOCOLS</span>
+          <span class="kpi-icon proto-icon">&#9776;</span>
+        </div>
+        <div class="proto-mini-bars" id="protoMiniBars">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Simulation Controls Strip -->
+    <section class="sim-strip">
+      <div class="sim-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Traffic Simulator:</span>
+      </div>
+      <div class="sim-buttons">
+        <button class="btn btn-sm btn-outline" onclick="triggerSimulation('normal')">
+          + Normal Web Session
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="triggerSimulation('syn_flood')">
+          + SYN Flood Attack
+        </button>
+        <button class="btn btn-sm btn-outline-warning" onclick="triggerSimulation('port_scan')">
+          + Port Scan (Recon)
+        </button>
+        <button class="btn btn-sm btn-outline-purple" onclick="triggerSimulation('dns_tunnel')">
+          + DNS Exfiltration
+        </button>
+        <button class="btn btn-sm btn-outline-orange" onclick="triggerSimulation('udp_flood')">
+          + UDP Flood
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Content Area: Split View -->
+    <main class="main-layout">
+      <!-- Left Column: Packet Stream & Filters -->
+      <section class="panel packet-panel">
+        <div class="panel-header">
+          <div class="filter-group">
+            <span class="filter-label">Filter:</span>
+            <button class="filter-btn active" data-proto="ALL">ALL</button>
+            <button class="filter-btn" data-proto="TCP">TCP</button>
+            <button class="filter-btn" data-proto="UDP">UDP</button>
+            <button class="filter-btn" data-proto="DNS">DNS</button>
+            <button class="filter-btn" data-proto="ICMP">ICMP</button>
+            <button class="filter-btn" data-proto="ARP">ARP</button>
+          </div>
+
+          <div class="search-group">
+            <label class="anomaly-checkbox">
+              <input type="checkbox" id="anomalyOnlyCheck">
+              <span>Threats Only</span>
+            </label>
+            <input type="text" id="searchInput" placeholder="Search IP, port, text..." />
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="packet-table" id="packetTable">
+            <thead>
+              <tr>
+                <th width="70">#</th>
+                <th width="110">Time</th>
+                <th width="80">Protocol</th>
+                <th width="170">Source</th>
+                <th width="170">Destination</th>
+                <th width="70">Length</th>
+                <th>Info</th>
+              </tr>
+            </thead>
+            <tbody id="packetTableBody">
+              <tr>
+                <td colspan="7" class="empty-state">No packets captured yet. Click a simulation button above or run live capture.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-footer">
+          <span id="packetCountLabel">Showing 0 packets</span>
+          <div class="auto-refresh-control">
+            <label>
+              <input type="checkbox" id="autoRefreshCheck" checked>
+              <span>Auto-refresh (1.5s)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Security Alerts & Analytics -->
+      <aside class="panel side-panel">
+        <div class="tab-header">
+          <button class="tab-btn active" data-tab="alerts">Security Alerts (<span id="alertTabBadge">0</span>)</button>
+          <button class="tab-btn" data-tab="stats">Talkers &amp; Stats</button>
+        </div>
+
+        <!-- Alerts Tab Content -->
+        <div class="tab-content active" id="tabAlerts">
+          <div class="alerts-feed" id="alertsFeed">
+            <div class="empty-state">No security anomalies detected. System status is clean.</div>
+          </div>
+        </div>
+
+        <!-- Stats Tab Content -->
+        <div class="tab-content" id="tabStats">
+          <div class="stats-panel-content">
+            <h3>Protocol Distribution</h3>
+            <div class="proto-breakdown-list" id="protoBreakdownList">
+              <!-- Rendered via JS -->
+            </div>
+
+            <h3 style="margin-top: 20px;">Top Talkers (Active IPs)</h3>
+            <div class="talkers-list" id="topTalkersList">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Deep Packet Inspector Modal -->
+    <div class="modal-overlay" id="packetModal">
+      <div class="modal-container">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="modalPacketTitle">Packet # Detail</h2>
+            <span class="proto-badge" id="modalPacketProto">TCP</span>
+          </div>
+          <button class="btn-close" id="modalCloseBtn">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Layer Tree Accordion -->
+          <div class="layer-tree" id="layerTree">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Hex & ASCII Dump -->
+          <div class="hexdump-section">
+            <div class="hexdump-header">
+              <span>Frame Hex &amp; ASCII Inspection</span>
+              <button class="btn btn-sm btn-outline" id="copyHexBtn">Copy Hex</button>
+            </div>
+            <pre class="hexdump-pre" id="hexdumpPre"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

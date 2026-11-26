@@ -1,0 +1,171 @@
+{
+  "statistics": {
+    "total_packets": 88,
+    "total_bytes": 6311,
+    "duration_seconds": 0.06,
+    "packets_per_sec": 1561.38,
+    "bits_per_sec": 895804.95,
+    "total_anomalies": 3,
+    "protocols": {
+      "TCP": 66,
+      "UDP": 0,
+      "DNS": 22,
+      "ICMP": 0,
+      "ARP": 0,
+      "IPv4": 88,
+      "IPv6": 0,
+      "Other": 0
+    },
+    "services": {
+      "UDP/DNS": 22,
+      "TCP/HTTP": 47,
+      "TCP/FTP-Control": 1,
+      "TCP/SSH": 1,
+      "TCP/Telnet": 1,
+      "TCP/SMTP": 1,
+      "TCP/DNS": 1,
+      "TCP/POP3": 1,
+      "TCP/IMAP": 1,
+      "TCP/HTTPS": 1,
+      "TCP/SMB": 1,
+      "TCP/MSSQL": 1,
+      "TCP/MySQL": 1,
+      "TCP/RDP": 1,
+      "TCP/PostgreSQL": 1,
+      "TCP/Redis": 1,
+      "TCP/HTTP-Proxy": 1,
+      "TCP/HTTPS-Alt": 1,
+      "TCP/SonarQube/Portainer": 1
+    },
+    "top_talkers": [
+      {
+        "ip": "192.168.1.188",
+        "count": 20
+      },
+      {
+        "ip": "192.168.1.112",
+        "count": 20
+      },
+      {
+        "ip": "192.168.1.105",
+        "count": 5
+      },
+      {
+        "ip": "93.184.216.34",
+        "count": 2
+      },
+      {
+        "ip": "8.8.8.8",
+        "count": 1
+      },
+      {
+        "ip": "10.55.160.47",
+        "count": 1
+      },
+      {
+        "ip": "10.34.72.190",
+        "count": 1
+      },
+      {
+        "ip": "10.75.190.33",
+        "count": 1
+      },
+      {
+        "ip": "10.105.4.127",
+        "count": 1
+      },
+      {
+        "ip": "10.84.181.20",
+        "count": 1
+      }
+    ]
+  },
+  "alerts": [
+    {
+      "alert_id": "DNS-TUNNEL-0001",
+      "timestamp": 1795674225.323247,
+      "time_str": "2026-11-26 11:53:45",
+      "alert_type": "DNS Tunneling / Data Exfiltration",
+      "severity": "CRITICAL",
+      "source_ip": "192.168.1.112",
+      "target_ip": "shadow-sec.org",
+      "description": "Suspicious DNS query pattern matching covert data exfiltration or C2 beaconing directed to domain 'shadow-sec.org'. High entropy (3.843) and length (35).",
+      "mitigation": "Quarantine host {client_ip} immediately. Block root domain '{root_domain}' on internal DNS resolvers. Inspect process initiating DNS queries.",
+      "evidence": {
+        "sample_query": "v1-fedcba9876543210deadbeefcafebabe.c2-exfil.shadow-sec.org",
+        "subdomain_length": 35,
+        "shannon_entropy": 3.843,
+        "entropy_threshold": 3.6,
+        "recent_suspicious_queries": 3
+      },
+      "packet_ids": [
+        69,
+        70,
+        71
+      ]
+    },
+    {
+      "alert_id": "SYN-FLOOD-0001",
+      "timestamp": 1795674225.250247,
+      "time_str": "2026-11-26 11:53:45",
+      "alert_type": "SYN Flood / Half-Open Attack",
+      "severity": "CRITICAL",
+      "source_ip": "Multiple (6 unique IPs / spoofed)",
+      "target_ip": "192.168.1.50:80",
+      "description": "Potential SYN flood detected! Received 25 unacknowledged SYN packets within 5.0s targeting port 80.",
+      "mitigation": "Enable TCP SYN cookies (sysctl -w net.ipv4.tcp_syncookies=1), configure SYN rate-limiting on firewall, or enable reverse-proxy DDoS scrubbing.",
+      "evidence": {
+        "syn_count_in_window": 25,
+        "window_seconds": 5.0,
+        "unique_attack_sources": 6,
+        "targeted_port": 80
+      },
+      "packet_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "alert_id": "PORT-SCAN-0001",
+      "timestamp": 1795674225.332247,
+      "time_str": "2026-11-26 11:53:45",
+      "alert_type": "Port Scanning Reconnaissance",
+      "severity": "HIGH",
+      "source_ip": "192.168.1.188",
+      "target_ip": "192.168.1.50",
+      "description": "Port scan detected from 192.168.1.188! Probed 7 distinct ports within 10.0s.",
+      "mitigation": "Block source IP using network access control lists (ACL) or host firewall. Ensure non-essential services are closed or firewalled.",
+      "evidence": {
+        "unique_ports_scanned": [
+          21,
+          22,
+          23,
+          25,
+          53,
+          80,
+          110
+        ],
+        "total_probes_in_window": 7,
+        "probed_target": "192.168.1.50"
+      },
+      "packet_ids": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "analyzed_at": "2026-11-26 11:54:39"
+}

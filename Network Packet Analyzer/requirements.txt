@@ -1,0 +1,7 @@
+# Network Packet Analyzer & SOC
+# This project uses Python 3's built-in Standard Library (socket, struct, http.server, threading, etc.).
+# No external dependencies are required to run the Web Dashboard, CLI, or test suites!
+
+# Optional developer and testing packages (if desired):
+# pytest>=7.0.0
+# scapy>=2.5.0
